@@ -11,6 +11,7 @@
       this.initClipboard();
       this.initDrawer();
       this.initDynamicDownloads();
+      this.initWebViewNotice();
     },
 
     setupPolyfills: function () {
@@ -297,26 +298,28 @@
       });
     },
 
-    /* Descargas: cada botón con data-dynamic-dl="clave" apunta al archivo
-       real de la última versión, nunca a la página de releases.
-       1) Se pide la última versión a la API de GitHub (con caché de 30 min
-          entre visitas, porque GitHub limita a 60 consultas por hora por IP
-          y en datos móviles muchas personas comparten la misma IP).
-       2) Si la API no responde, se usan los enlaces estables
-          /releases/latest/download/nexo-<plataforma>.* que publica el CI. */
+    /* Descargas directas desde Cloudflare R2 (dl.aurx.pro/nexo/...), sin redirecciones.
+       1) Desde el primer instante cada botón apunta a https://dl.aurx.pro/nexo/<plataforma>/...
+       2) Se lee ./version.json (mismo origen, sin límite de consultas) para obtener
+          la versión actual y las URLs versionadas inmutables en R2 (`cdn_url`).
+       3) Se consulta la API de GitHub (caché de 30 min) para completar tamaños y
+          contadores del resto de plataformas; si una versión nueva aún no está en R2,
+          se verifica por HEAD antes de enlazarla y cae al espejo de GitHub. */
     initDynamicDownloads: function () {
       const REPO = 'Auralix-Studio/nexo';
-      const LATEST = `https://github.com/${REPO}/releases/latest/download/`;
+      const R2_BASE = 'https://dl.aurx.pro/nexo';
       const ASSETS = {
-        'android':        { stable: 'nexo-android.apk',          end: '-universal.apk',     kind: 'APK' },
-        'android-arm64':  { stable: 'nexo-android-arm64.apk',    end: '-arm64.apk',         kind: 'APK' },
-        'android-armv7':  { stable: 'nexo-android-armv7.apk',    end: '-armv7.apk',         kind: 'APK' },
-        'android-x86_64': { stable: 'nexo-android-x86_64.apk',   end: '-x86_64.apk',        kind: 'APK' },
-        'windows':        { stable: 'nexo-windows-setup.exe',    end: '-setup-x64.exe',     kind: 'Instalador' },
-        'windows-zip':    { stable: 'nexo-windows-x64.zip',      end: '-windows-x64.zip',   kind: 'ZIP portable' },
-        'macos':          { stable: 'nexo-macos.zip',            end: '-macos.zip',         kind: 'ZIP' },
-        'linux':          { stable: 'nexo-linux-x64.tar.gz',     end: '-linux-x64.tar.gz',  kind: 'tar.gz' }
+        'android':        { folder: 'apk',     stable: 'nexo-android.apk',        end: '-universal.apk',     kind: 'APK',          vkey: 'android-universal' },
+        'android-arm64':  { folder: 'apk',     stable: 'nexo-android-arm64.apk',  end: '-arm64.apk',         kind: 'APK',          vkey: 'android-arm64' },
+        'android-armv7':  { folder: 'apk',     stable: 'nexo-android-armv7.apk',  end: '-armv7.apk',         kind: 'APK',          vkey: 'android-armv7' },
+        'android-x86_64': { folder: 'apk',     stable: 'nexo-android-x86_64.apk', end: '-x86_64.apk',        kind: 'APK',          vkey: 'android-x86_64' },
+        'windows':        { folder: 'windows', stable: 'nexo-windows-setup.exe',  end: '-setup-x64.exe',     kind: 'Instalador',   vkey: 'windows-x64' },
+        'windows-zip':    { folder: 'windows', stable: 'nexo-windows-x64.zip',    end: '-windows-x64.zip',   kind: 'ZIP portable' },
+        'macos':          { folder: 'macos',   stable: 'nexo-macos.zip',          end: '-macos.zip',         kind: 'ZIP' },
+        'linux':          { folder: 'linux',   stable: 'nexo-linux-x64.tar.gz',   end: '-linux-x64.tar.gz',  kind: 'tar.gz' }
       };
+      const stableUrl = (def) => `${R2_BASE}/${def.folder}/${def.stable}`;
+      const releaseUrl = (tag, def, filename) => `${R2_BASE}/releases/${tag}/${def.folder}/${filename}`;
       const formatBytes = (bytes) => {
         if (!+bytes) return '';
         const mb = bytes / 1048576;
@@ -326,49 +329,143 @@
       this.os = this.detectOS();
       this.renderPlatformButtons();
 
-      const apply = (release) => {
-        const assets = (release && release.assets) || [];
-        Object.keys(ASSETS).forEach((key) => {
-          const def = ASSETS[key];
-          const asset = assets.find(a => a.name.toLowerCase().endsWith(def.end) && /^nexo-v\d/i.test(a.name));
-          const href = asset ? asset.browser_download_url : LATEST + def.stable;
-          document.querySelectorAll(`[data-dynamic-dl="${key}"]`).forEach(el => {
-            el.href = href;
-            el.setAttribute('download', '');
-          });
-          if (!asset) return;
-          const size = formatBytes(asset.size);
-          document.querySelectorAll(`[data-dynamic-name="${key}"]`).forEach(el => el.textContent = asset.name);
-          document.querySelectorAll(`[data-dynamic-size="${key}"]`).forEach(el => el.textContent = size);
-          document.querySelectorAll(`[data-dynamic-downloads="${key}"]`).forEach(el => el.textContent = asset.download_count.toLocaleString('es-PE'));
-          document.querySelectorAll(`[data-dynamic-meta="${key}"]`).forEach(el => el.textContent = `${size} · ${def.kind}`);
+      const setLink = (key, href, filename) => {
+        document.querySelectorAll(`[data-dynamic-dl="${key}"]`).forEach(el => {
+          el.href = href;
+          if (filename) el.setAttribute('download', filename);
+          else el.setAttribute('download', '');
         });
-        if (release && release.tag_name) {
-          document.querySelectorAll('[data-dynamic-version]').forEach(el => el.textContent = release.tag_name);
+      };
+
+      const setMeta = (key, name, sizeBytes, downloadCount) => {
+        const def = ASSETS[key];
+        const size = formatBytes(sizeBytes);
+        if (name) document.querySelectorAll(`[data-dynamic-name="${key}"]`).forEach(el => el.textContent = name);
+        if (size) {
+          document.querySelectorAll(`[data-dynamic-size="${key}"]`).forEach(el => el.textContent = size);
+          document.querySelectorAll(`[data-dynamic-meta="${key}"]`).forEach(el => el.textContent = `${size} · ${def.kind}`);
+        }
+        if (typeof downloadCount === 'number') {
+          document.querySelectorAll(`[data-dynamic-downloads="${key}"]`).forEach(el => el.textContent = downloadCount.toLocaleString('es-PE'));
         }
       };
 
-      // Enlaces estables desde el primer momento: ningún botón lleva a la
-      // página de GitHub aunque la API tarde o falle.
-      apply(null);
+      // Enlaces estables en R2 desde el primer momento (HTTP 200 directo).
+      Object.keys(ASSETS).forEach(key => setLink(key, stableUrl(ASSETS[key]), ASSETS[key].stable));
 
-      const CACHE = 'nexo.release.v2';
+      let r2Tag = null;
+
+      const applyVersionJson = (manifest) => {
+        if (!manifest || !manifest.version) return;
+        const tag = /^v/i.test(manifest.version) ? manifest.version : 'v' + manifest.version;
+        document.querySelectorAll('[data-dynamic-version]').forEach(el => el.textContent = tag);
+        const map = manifest.assets || {};
+        const usesR2 = Object.values(map).some(a => {
+          const u = a && (a.cdn_url || a.url);
+          return typeof u === 'string' && u.startsWith(R2_BASE + '/');
+        });
+        if (usesR2) r2Tag = tag;
+        Object.keys(ASSETS).forEach(key => {
+          const def = ASSETS[key];
+          const entry = def.vkey && map[def.vkey];
+          if (!entry) return;
+          const candidate = entry.cdn_url || entry.url;
+          const href = (typeof candidate === 'string' && candidate.startsWith(R2_BASE + '/'))
+            ? candidate
+            : stableUrl(def);
+          setLink(key, href, entry.name || def.stable);
+          setMeta(key, entry.name, entry.size);
+        });
+      };
+
+      const applyRelease = (release, preferR2) => {
+        if (!release) return;
+        const assets = release.assets || [];
+        const tag = release.tag_name;
+        Object.keys(ASSETS).forEach(key => {
+          const def = ASSETS[key];
+          const asset = assets.find(a => a.name.toLowerCase().endsWith(def.end) && /^nexo-v\d/i.test(a.name));
+          if (!asset) return;
+          const href = (preferR2 && tag) ? releaseUrl(tag, def, asset.name) : asset.browser_download_url;
+          setLink(key, href, asset.name);
+          setMeta(key, asset.name, asset.size, asset.download_count);
+        });
+        if (tag) {
+          document.querySelectorAll('[data-dynamic-version]').forEach(el => el.textContent = tag);
+        }
+      };
+
+      const verifyAndApplyRelease = (release) => {
+        if (!release || !release.tag_name) return;
+        if (r2Tag && release.tag_name === r2Tag) {
+          applyRelease(release, true);
+          return;
+        }
+        const probe = (release.assets || []).find(a => a.name.toLowerCase().endsWith('-universal.apk') && /^nexo-v\d/i.test(a.name));
+        if (!probe) { applyRelease(release, false); return; }
+        fetch(releaseUrl(release.tag_name, ASSETS.android, probe.name), { method: 'HEAD' })
+          .then(res => applyRelease(release, res.ok))
+          .catch(() => applyRelease(release, false));
+      };
+
+      const fetchLatestRelease = () =>
+        fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
+          .then(res => res.ok ? res.json() : Promise.reject(new Error('GitHub ' + res.status)))
+          .then(data => {
+            const slim = {
+              tag_name: data.tag_name,
+              assets: (data.assets || []).map(a => ({ name: a.name, size: a.size, download_count: a.download_count, browser_download_url: a.browser_download_url }))
+            };
+            try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), data: slim })); } catch (e) { /* sin almacenamiento */ }
+            verifyAndApplyRelease(slim);
+          })
+          .catch(err => console.warn('No se pudo consultar la última versión en GitHub; se usan los enlaces de R2.', err));
+
+      const manifestReady = fetch('version.json', { cache: 'no-cache' })
+        .then(res => res.ok ? res.json() : null)
+        .then(data => { if (data) applyVersionJson(data); })
+        .catch(() => { /* sin version.json local */ });
+
+      const CACHE = 'nexo.release.v3';
+      let cachedRelease = null;
       try {
         const cached = JSON.parse(localStorage.getItem(CACHE) || 'null');
-        if (cached && Date.now() - cached.at < 30 * 60 * 1000) { apply(cached.data); return; }
+        if (cached && Date.now() - cached.at < 30 * 60 * 1000) cachedRelease = cached.data;
       } catch (e) { /* sin almacenamiento */ }
 
-      fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
-        .then(res => res.ok ? res.json() : Promise.reject(new Error('GitHub ' + res.status)))
-        .then(data => {
-          const slim = {
-            tag_name: data.tag_name,
-            assets: (data.assets || []).map(a => ({ name: a.name, size: a.size, download_count: a.download_count, browser_download_url: a.browser_download_url }))
-          };
-          try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), data: slim })); } catch (e) { /* sin almacenamiento */ }
-          apply(slim);
-        })
-        .catch(err => console.warn('No se pudo consultar la última versión; se usan los enlaces estables.', err));
+      manifestReady.then(() => {
+        if (cachedRelease && (!r2Tag || cachedRelease.tag_name === r2Tag)) {
+          verifyAndApplyRelease(cachedRelease);
+          return;
+        }
+        return fetchLatestRelease();
+      });
+    },
+
+    /* Aviso en navegadores embebidos de Android (Instagram, TikTok, Facebook,
+       WhatsApp, Messenger), que suelen bloquear descargas de archivos APK. */
+    initWebViewNotice: function () {
+      if (this.os !== 'android') return;
+      const ua = navigator.userAgent || '';
+      const isInApp = /\b(FBAN|FBAV|FB_IAB|Instagram|TikTok|BytedanceWebview|musical_ly|Line\/|Snapchat|WhatsApp)\b|; wv\)/i.test(ua);
+      if (!isInApp) return;
+
+      const target = document.getElementById('hero-download-actions') || document.querySelector('.split-content') || document.querySelector('main');
+      if (!target) return;
+
+      const intentUrl = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+      const banner = document.createElement('div');
+      banner.className = 'notice warning webview-notice';
+      banner.setAttribute('role', 'status');
+      banner.innerHTML =
+        '<p><strong>Estás en el navegador interno de una app.</strong> Si la descarga del APK no inicia o falla, ábrela en Chrome.</p>' +
+        `<p style="margin-top:0.75rem"><a href="${intentUrl}" class="btn btn-secondary btn-sm">Abrir en Chrome</a></p>`;
+
+      if (target.id === 'hero-download-actions' && target.parentNode) {
+        target.parentNode.insertBefore(banner, target);
+      } else {
+        target.insertBefore(banner, target.firstChild);
+      }
     },
 
     detectOS: function () {

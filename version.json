@@ -9,30 +9,35 @@
     "android-arm64": {
       "name": "nexo-v2.1.0-arm64.apk",
       "url": "https://github.com/Auralix-Studio/nexo/releases/download/v2.1.0/nexo-v2.1.0-arm64.apk",
+      "cdn_url": "https://dl.aurx.pro/nexo/releases/v2.1.0/apk/nexo-v2.1.0-arm64.apk",
       "size": 12650788,
       "sha256": "3bebf95cb2300c243e60af111dbdd9e84bf5256c0f564430f7c6b36c94ff6205"
     },
     "android-universal": {
       "name": "nexo-v2.1.0-universal.apk",
       "url": "https://github.com/Auralix-Studio/nexo/releases/download/v2.1.0/nexo-v2.1.0-universal.apk",
+      "cdn_url": "https://dl.aurx.pro/nexo/releases/v2.1.0/apk/nexo-v2.1.0-universal.apk",
       "size": 23097515,
       "sha256": "95b3aae3679fda764a1be2aed8521e66935647831f4b093a02bdd34da9db01b4"
     },
     "android-armv7": {
       "name": "nexo-v2.1.0-armv7.apk",
       "url": "https://github.com/Auralix-Studio/nexo/releases/download/v2.1.0/nexo-v2.1.0-armv7.apk",
+      "cdn_url": "https://dl.aurx.pro/nexo/releases/v2.1.0/apk/nexo-v2.1.0-armv7.apk",
       "size": 12389370,
       "sha256": "05116ed9ac3062b6533a14745305db1d69069d7244d7c585c72f987ab89a3785"
     },
     "android-x86_64": {
       "name": "nexo-v2.1.0-x86_64.apk",
       "url": "https://github.com/Auralix-Studio/nexo/releases/download/v2.1.0/nexo-v2.1.0-x86_64.apk",
+      "cdn_url": "https://dl.aurx.pro/nexo/releases/v2.1.0/apk/nexo-v2.1.0-x86_64.apk",
       "size": 12903801,
       "sha256": "dcb22b17f662f01e61d79e76f4a06ff0614098c06b983566a2977289711eef3e"
     },
     "windows-x64": {
       "name": "nexo-v2.1.0-setup-x64.exe",
       "url": "https://github.com/Auralix-Studio/nexo/releases/download/v2.1.0/nexo-v2.1.0-setup-x64.exe",
+      "cdn_url": "https://dl.aurx.pro/nexo/releases/v2.1.0/windows/nexo-v2.1.0-setup-x64.exe",
       "size": 20305408,
       "sha256": "534413236dddea26295ae0ca976f86db538b8f0cee52a041b92601f2ee02e6ce"
     }
