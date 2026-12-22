@@ -1,0 +1,171 @@
+{
+  "source": "UPLA · Calendario académico 2027 (pregrado general)",
+  "scope": "Facultades generales (excepto Medicina Humana y Posgrado)",
+  "updated": "2026-12-22",
+  "periods": [
+    {
+      "id": "2027-0",
+      "label": "2027-0 (intersemestral)",
+      "enrollFrom": "2026-12-28",
+      "enrollTo": "2027-01-17",
+      "classesFrom": "2027-01-18",
+      "classesTo": "2027-03-14"
+    },
+    {
+      "id": "2027-I",
+      "label": "2027-I",
+      "enrollFrom": "2026-12-28",
+      "enrollTo": "2027-04-05",
+      "classesFrom": "2027-04-05",
+      "classesTo": "2027-07-25"
+    },
+    {
+      "id": "2027-II",
+      "label": "2027-II",
+      "enrollFrom": "2027-08-02",
+      "enrollTo": "2027-09-01",
+      "classesFrom": "2027-09-01",
+      "classesTo": "2027-12-21"
+    }
+  ],
+  "events": [
+    {
+      "title": "Ingreso de notas 1ª unidad",
+      "from": "2027-02-08",
+      "period": "2027-0",
+      "to": "2027-02-14"
+    },
+    {
+      "title": "Ingreso de notas 3ª unidad",
+      "from": "2027-03-08",
+      "period": "2027-0",
+      "to": "2027-03-14"
+    },
+    {
+      "title": "Examen sustitutorio o complementario",
+      "from": "2027-03-08",
+      "period": "2027-0",
+      "to": "2027-03-14"
+    },
+    {
+      "title": "Convalidación de asignaturas",
+      "from": "2027-01-04",
+      "period": "2027-I",
+      "to": "2027-03-31"
+    },
+    {
+      "title": "Rectificación de matrícula",
+      "from": "2027-04-05",
+      "period": "2027-I",
+      "to": "2027-04-12"
+    },
+    {
+      "title": "Reserva de matrícula",
+      "from": "2027-04-05",
+      "period": "2027-I",
+      "to": "2027-04-16"
+    },
+    {
+      "title": "Retiro de curso",
+      "from": "2027-04-05",
+      "period": "2027-I",
+      "to": "2027-06-13"
+    },
+    {
+      "title": "Ingreso de notas 1ª unidad",
+      "from": "2027-04-26",
+      "period": "2027-I",
+      "to": "2027-05-05"
+    },
+    {
+      "title": "Ingreso de notas 2ª unidad",
+      "from": "2027-05-24",
+      "period": "2027-I",
+      "to": "2027-06-02"
+    },
+    {
+      "title": "Ingreso de notas 3ª unidad",
+      "from": "2027-06-21",
+      "period": "2027-I",
+      "to": "2027-06-30"
+    },
+    {
+      "title": "Ingreso de notas 4ª unidad / desempeño final",
+      "from": "2027-07-19",
+      "period": "2027-I",
+      "to": "2027-07-25"
+    },
+    {
+      "title": "Examen sustitutorio o complementario",
+      "from": "2027-07-19",
+      "period": "2027-I",
+      "to": "2027-07-25"
+    },
+    {
+      "title": "Encuesta estudiantil",
+      "from": "2027-05-06",
+      "period": "2027-I",
+      "to": "2027-05-18"
+    },
+    {
+      "title": "Convalidación de asignaturas",
+      "from": "2027-04-11",
+      "period": "2027-II",
+      "to": "2027-08-31"
+    },
+    {
+      "title": "Rectificación de matrícula",
+      "from": "2027-09-01",
+      "period": "2027-II",
+      "to": "2027-09-06"
+    },
+    {
+      "title": "Reserva de matrícula",
+      "from": "2027-09-01",
+      "period": "2027-II",
+      "to": "2027-09-15"
+    },
+    {
+      "title": "Retiro de curso",
+      "from": "2027-09-01",
+      "period": "2027-II",
+      "to": "2027-11-09"
+    },
+    {
+      "title": "Ingreso de notas 1ª unidad",
+      "from": "2027-09-22",
+      "period": "2027-II",
+      "to": "2027-10-01"
+    },
+    {
+      "title": "Ingreso de notas 2ª unidad",
+      "from": "2027-10-20",
+      "period": "2027-II",
+      "to": "2027-10-29"
+    },
+    {
+      "title": "Ingreso de notas 3ª unidad",
+      "from": "2027-11-17",
+      "period": "2027-II",
+      "to": "2027-11-26"
+    },
+    {
+      "title": "Ingreso de notas 4ª unidad / desempeño final",
+      "from": "2027-12-15",
+      "period": "2027-II",
+      "to": "2027-12-21"
+    },
+    {
+      "title": "Examen sustitutorio o complementario",
+      "from": "2027-12-15",
+      "period": "2027-II",
+      "to": "2027-12-21"
+    },
+    {
+      "title": "Encuesta estudiantil",
+      "from": "2027-10-02",
+      "period": "2027-II",
+      "to": "2027-10-12"
+    }
+  ]
+}
